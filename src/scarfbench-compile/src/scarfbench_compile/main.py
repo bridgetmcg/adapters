@@ -109,8 +109,9 @@ def main() -> None:
         help="Per-task image repo.  task.toml gets docker_image = "
         "'<repo>:<task_id>', a thin image on top of --docker-image with the "
         "task's app/ baked in (build with docker/build-and-push-tasks.sh).  "
-        "Required for hosts that skip environment/Dockerfile when docker_image "
-        "is set.  Overrides SCARFBENCH_TASK_IMAGE_REPO.  "
+        "Required for hosts that skip environment/Dockerfile and lack "
+        "environment upload support when docker_image is set (Docker uploads "
+        "the staged source, so it does not need this).  Overrides SCARFBENCH_TASK_IMAGE_REPO.  "
         "Example: ghcr.io/scarfbench/scarfbench-tasks",
     )
 
@@ -156,8 +157,14 @@ def main() -> None:
     )
     if docker_image and not task_image_repo:
         logger.warning(
-            "--docker-image is set without --task-image-repo: hosts that skip "
-            "environment/Dockerfile will give the agent an EMPTY /app."
+            "--docker-image is set without --task-image-repo: the source is "
+            "staged as loose files under environment/ and relies on Harbor's "
+            "environment upload step.  Docker supports this, but hosts that "
+            "skip environment/Dockerfile AND lack environment upload support "
+            "will give the agent an EMPTY /app (pass --task-image-repo for those).  "
+            "In Harbor 0.29.0 the langsmith environment does not call the "
+            "upload step, beam skips it when compose files are used, and any host "
+            "run with enable_environment_dir_upload=False skips it."
         )
 
     try:
